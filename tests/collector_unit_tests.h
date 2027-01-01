@@ -21,12 +21,14 @@
 #ifndef COLLECTOR_UNIT_TESTS_H
 #define COLLECTOR_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Make lists of blocks and of parts, and see what is refused.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_collector_unit_tests(void);
+size_t run_collector_unit_tests(void);
 
 #endif // COLLECTOR_UNIT_TESTS_H

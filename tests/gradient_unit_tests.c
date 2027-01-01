@@ -23,7 +23,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
 #include <num_array.h>
 #include <num_bits.h>
@@ -166,11 +165,11 @@ static bool has_gradient(const struct test_model *model, double first, double se
 /**
  * Measure gradients whose length is known.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_lengths(void) {
-  int failure_count = 0;
+static size_t check_lengths(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(length_tests) / sizeof(length_tests[0]); i++) {
     const struct length_test *test = &length_tests[i];
     struct test_model model;
@@ -179,7 +178,7 @@ static int check_lengths(void) {
     enum parameter_status status = parameter_measure_gradient(model.blocks, model.block_count, &length);
     bool is_unchanged = has_gradient(&model, test->first, test->second);
     bool is_right = (status == PARAMETER_OK && length == test->length);
-    failure_count += unit_test_report("parameter_measure_gradient()", has_started && is_right && is_unchanged, test->name);
+    failure_count += unit_test_report("parameter_measure_gradient()", test->name, has_started && is_right && is_unchanged);
   }
   return failure_count;
 }
@@ -194,10 +193,10 @@ static int check_lengths(void) {
  * @param const char *name
  *   What the test is for.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_limit(double limit, double scale, const char *name) {
+static size_t check_limit(double limit, double scale, const char *name) {
   struct test_model model;
   bool has_started = start_with_gradient(&model, 3.0, -4.0);
   double length = UNTOUCHED_LENGTH;
@@ -205,17 +204,17 @@ static int check_limit(double limit, double scale, const char *name) {
   bool is_right = has_gradient(&model, 3.0 * scale, -4.0 * scale);
   size_t change_count = test_model_count_changes(&model, 1.0);
   bool has_answer = (has_started && status == PARAMETER_OK && length == 5.0);
-  return unit_test_report("parameter_limit_gradient()", has_answer && is_right && change_count == 0, name);
+  return unit_test_report("parameter_limit_gradient()", name, has_answer && is_right && change_count == 0);
 }
 
 /**
  * Limit a gradient to the length that it has. Its numbers would change in their last digits if they
  * were divided and multiplied again.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_exact_limit(void) {
+static size_t check_exact_limit(void) {
   struct test_model model;
   bool has_started = start_with_gradient(&model, 0.5, 0.9);
   double length = UNTOUCHED_LENGTH;
@@ -223,17 +222,17 @@ static int check_exact_limit(void) {
   enum parameter_status limit_status = parameter_limit_gradient(model.blocks, model.block_count, length, NULL);
   bool is_unchanged = has_gradient(&model, 0.5, 0.9);
   bool has_answers = (measure_status == PARAMETER_OK && limit_status == PARAMETER_OK);
-  return unit_test_report("parameter_limit_gradient()", has_started && has_answers && is_unchanged, "a length that is the limit leaves each digit");
+  return unit_test_report("parameter_limit_gradient()", "a length that is the limit leaves each digit", has_started && has_answers && is_unchanged);
 }
 
 /**
  * Limit gradients that are too long, and ones that aren't.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_limits(void) {
-  int failure_count = check_limit(2.5, 0.5, "half of the length");
+static size_t check_limits(void) {
+  size_t failure_count = check_limit(2.5, 0.5, "half of the length");
   failure_count += check_limit(5.0, 1.0, "a limit that is the length");
   failure_count += check_limit(100.0, 1.0, "a limit far above the length");
   failure_count += check_limit(PARAMETER_NO_LIMIT, 1.0, "no limit");
@@ -243,7 +242,7 @@ static int check_limits(void) {
   enum parameter_status status = parameter_limit_gradient(model.blocks, model.block_count, 1.0, NULL);
   double expected = 1.0 / sqrt(2.0);
   bool is_right = has_gradient(&model, expected, expected);
-  return failure_count + unit_test_report("parameter_limit_gradient()", has_started && status == PARAMETER_OK && is_right, "a length above the largest double, without a place for it");
+  return failure_count + unit_test_report("parameter_limit_gradient()", "a length above the largest double, without a place for it", has_started && status == PARAMETER_OK && is_right);
 }
 
 /**
@@ -258,27 +257,27 @@ static int check_limits(void) {
  * @param const char *name
  *   What the test is for.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_refused_limit(double number, double limit, enum parameter_status expected, const char *name) {
+static size_t check_refused_limit(double number, double limit, enum parameter_status expected, const char *name) {
   struct test_model model;
   bool has_started = start_with_gradient(&model, 3.0, number);
   double length = UNTOUCHED_LENGTH;
   enum parameter_status status = parameter_limit_gradient(model.blocks, model.block_count, limit, &length);
   bool is_unchanged = has_gradient(&model, 3.0, number);
   bool is_refused = (status == expected && isnan(length));
-  return unit_test_report("parameter_limit_gradient()", has_started && is_refused && is_unchanged, name);
+  return unit_test_report("parameter_limit_gradient()", name, has_started && is_refused && is_unchanged);
 }
 
 /**
  * Limit gradients that have no length, and give limits that are none.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_refused_limits(void) {
-  int failure_count = check_refused_limit((double)NAN, 1.0, PARAMETER_NOT_FINITE, "a NaN in the gradient");
+static size_t check_refused_limits(void) {
+  size_t failure_count = check_refused_limit((double)NAN, 1.0, PARAMETER_NOT_FINITE, "a NaN in the gradient");
   failure_count += check_refused_limit((double)INFINITY, 1.0, PARAMETER_NOT_FINITE, "an infinite number in the gradient");
   failure_count += check_refused_limit((double)-INFINITY, 1.0, PARAMETER_NOT_FINITE, "a negative infinite number in the gradient");
   failure_count += check_refused_limit(4.0, 0.0, PARAMETER_BAD_ARGUMENT, "the limit 0");
@@ -289,49 +288,49 @@ static int check_refused_limits(void) {
 /**
  * Give lists without a gradient.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_missing_gradients(void) {
+static size_t check_missing_gradients(void) {
   struct test_model model;
   bool has_started = start_with_gradient(&model, 3.0, 4.0);
   double length = UNTOUCHED_LENGTH;
   enum parameter_status status = parameter_measure_gradient(NULL, TEST_BLOCK_COUNT, &length);
   bool is_refused = (status == PARAMETER_BAD_ARGUMENT && isnan(length));
-  int failure_count = unit_test_report("parameter_measure_gradient()", is_refused, "a NULL list");
+  size_t failure_count = unit_test_report("parameter_measure_gradient()", "a NULL list", is_refused);
   status = parameter_measure_gradient(model.blocks, model.block_count, NULL);
-  failure_count += unit_test_report("parameter_measure_gradient()", has_started && status == PARAMETER_BAD_ARGUMENT, "a NULL result");
+  failure_count += unit_test_report("parameter_measure_gradient()", "a NULL result", has_started && status == PARAMETER_BAD_ARGUMENT);
   status = parameter_clear_gradient(model.blocks, 0);
-  failure_count += unit_test_report("parameter_clear_gradient()", status == PARAMETER_BAD_ARGUMENT, "a list without a block");
+  failure_count += unit_test_report("parameter_clear_gradient()", "a list without a block", status == PARAMETER_BAD_ARGUMENT);
   model.blocks[3].count = 0;
   status = parameter_clear_gradient(model.blocks, model.block_count);
   bool is_unchanged = has_gradient(&model, 3.0, 4.0);
-  failure_count += unit_test_report("parameter_clear_gradient()", status == PARAMETER_BAD_ARGUMENT && is_unchanged, "a last block with the count 0");
+  failure_count += unit_test_report("parameter_clear_gradient()", "a last block with the count 0", status == PARAMETER_BAD_ARGUMENT && is_unchanged);
   model.blocks[3].count = TEST_BIAS_COUNT;
   model.blocks[3].gradient = NULL;
   length = UNTOUCHED_LENGTH;
   status = parameter_measure_gradient(model.blocks, model.block_count, &length);
   is_refused = (status == PARAMETER_BAD_ARGUMENT && isnan(length));
-  failure_count += unit_test_report("parameter_measure_gradient()", is_refused, "a last block without a gradient");
+  failure_count += unit_test_report("parameter_measure_gradient()", "a last block without a gradient", is_refused);
   status = parameter_clear_gradient(model.blocks, model.block_count);
   is_unchanged = has_gradient(&model, 3.0, 4.0);
-  return failure_count + unit_test_report("parameter_clear_gradient()", status == PARAMETER_BAD_ARGUMENT && is_unchanged, "a last block without a gradient, and nothing is cleared");
+  return failure_count + unit_test_report("parameter_clear_gradient()", "a last block without a gradient, and nothing is cleared", status == PARAMETER_BAD_ARGUMENT && is_unchanged);
 }
 
 /**
  * Set a gradient to 0.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_clearing(void) {
+static size_t check_clearing(void) {
   struct test_model model;
   bool has_started = start_with_gradient(&model, (double)NAN, 4.0);
   enum parameter_status status = parameter_clear_gradient(model.blocks, model.block_count);
   bool is_clear = has_gradient(&model, 0.0, 0.0);
   size_t change_count = test_model_count_changes(&model, 1.0);
   bool is_right = (has_started && status == PARAMETER_OK && is_clear);
-  return unit_test_report("parameter_clear_gradient()", is_right && change_count == 0, "every number, also a NaN, and no value");
+  return unit_test_report("parameter_clear_gradient()", "every number, also a NaN, and no value", is_right && change_count == 0);
 }
 
 /**
@@ -421,10 +420,10 @@ static bool are_scaled(const double *gradient, const double *before, size_t coun
 /**
  * Compare the length and the limit with another way of computing them, for gradients of all sizes.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_drawn_gradients(void) {
+static size_t check_drawn_gradients(void) {
   uint64_t state = 7;
   size_t wrong_length_count = 0;
   size_t wrong_limit_count = 0;
@@ -446,17 +445,17 @@ static int check_drawn_gradients(void) {
     shortened_count += (scale < 1.0) ? 1 : 0;
     wrong_limit_count += are_scaled(gradient, before, LARGEST_GRADIENT_SIZE, scale) ? 0 : 1;
   }
-  int failure_count = unit_test_report("parameter_limit_gradient()", wrong_length_count == 0, "5,000 lengths are those of another way");
-  return failure_count + unit_test_report("parameter_limit_gradient()", wrong_limit_count == 0 && shortened_count > ROUND_COUNT / 3, "too long ones are shortened, and the others stay");
+  size_t failure_count = unit_test_report("parameter_limit_gradient()", "5,000 lengths are those of another way", wrong_length_count == 0);
+  return failure_count + unit_test_report("parameter_limit_gradient()", "too long ones are shortened, and the others stay", wrong_limit_count == 0 && shortened_count > ROUND_COUNT / 3);
 }
 
 /** {@inheritdoc} */
-int run_gradient_unit_tests(void) {
-  int failure_count = check_lengths();
+size_t run_gradient_unit_tests(void) {
+  size_t failure_count = check_lengths();
   failure_count += check_limits();
   failure_count += check_refused_limits();
   failure_count += check_missing_gradients();
   failure_count += check_clearing();
   failure_count += check_drawn_gradients();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

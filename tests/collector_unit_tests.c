@@ -21,7 +21,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
 #include <test.h>
 #include "../include/parameter.h"
@@ -334,21 +333,21 @@ static bool are_empty(const struct parameter_block *blocks, size_t count) {
  * @param size_t test_count
  *   How many there are.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_refusals(const struct refusal *tests, size_t test_count) {
-  int failure_count = 0;
+static size_t check_refusals(const struct refusal *tests, size_t test_count) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < test_count; i++) {
     const struct refusal *test = &tests[i];
     struct parameter_block blocks[ROOM];
     memset(blocks, OLD_BYTE, sizeof(blocks));
     enum parameter_status status = parameter_check_collection(test->collect, test->context, blocks, ROOM);
-    failure_count += unit_test_report("parameter_check_collection()", status == test->expected, test->name);
+    failure_count += unit_test_report("parameter_check_collection()", test->name, status == test->expected);
     size_t count = parameter_fill_list(test->collect, test->context, blocks, ROOM);
-    failure_count += unit_test_report("parameter_fill_list() gives 0", count == 0, test->name);
+    failure_count += unit_test_report("parameter_fill_list() gives 0", test->name, count == 0);
     bool is_right = are_empty(blocks, test->empty_count) && are_untouched(&blocks[test->empty_count], ROOM - test->empty_count);
-    failure_count += unit_test_report("no wrong block stays", is_right, test->name);
+    failure_count += unit_test_report("no wrong block stays", test->name, is_right);
   }
   return failure_count;
 }
@@ -377,82 +376,82 @@ static bool is_block_of(const struct parameter_block *block, const char *name, c
 /**
  * Look at the list of the model with two layers.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_model(void) {
+static size_t check_model(void) {
   static const char *const names[TEST_BLOCK_COUNT] = {"layer 0, weight", "layer 0, bias", "layer 1, weight", "layer 1, bias"};
   struct test_model model;
   enum parameter_status status = test_model_start(&model, 1.0);
   struct parameter_block blocks[ROOM];
   memset(blocks, OLD_BYTE, sizeof(blocks));
   size_t count = test_model_list_parameters(&model, blocks, ROOM);
-  int failure_count = unit_test_report("parameter_fill_list()", status == PARAMETER_OK && count == TEST_BLOCK_COUNT, "two layers with two blocks each");
+  size_t failure_count = unit_test_report("parameter_fill_list()", "two layers with two blocks each", status == PARAMETER_OK && count == TEST_BLOCK_COUNT);
   for (size_t i = 0; i < TEST_BLOCK_COUNT; i++) {
     struct parameter_block sources[2];
     size_t source_count = test_layer_list_parameters(&model.layers[i / 2], sources, 2);
     bool is_right = (source_count == 2 && is_block_of(&blocks[i], names[i], &sources[i % 2]));
-    failure_count += unit_test_report("parameter_fill_list()", is_right, names[i]);
+    failure_count += unit_test_report("parameter_fill_list()", names[i], is_right);
   }
   bool is_untouched = are_untouched(&blocks[TEST_BLOCK_COUNT], 1);
-  return failure_count + unit_test_report("parameter_fill_list()", is_untouched, "the block behind the list stays");
+  return failure_count + unit_test_report("parameter_fill_list()", "the block behind the list stays", is_untouched);
 }
 
 /**
  * Ask for the number of blocks, and give arrays that are missing or too small.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_room(void) {
+static size_t check_room(void) {
   struct test_model model;
   enum parameter_status status = test_model_start(&model, 1.0);
   size_t count = test_model_list_parameters(&model, NULL, 0);
-  int failure_count = unit_test_report("parameter_fill_list()", status == PARAMETER_OK && count == TEST_BLOCK_COUNT, "NULL and the room 0 ask for the number");
+  size_t failure_count = unit_test_report("parameter_fill_list()", "NULL and the room 0 ask for the number", status == PARAMETER_OK && count == TEST_BLOCK_COUNT);
   count = test_model_list_parameters(&model, NULL, TEST_BLOCK_COUNT);
-  failure_count += unit_test_report("parameter_fill_list()", count == 0, "NULL with room for the blocks");
+  failure_count += unit_test_report("parameter_fill_list()", "NULL with room for the blocks", count == 0);
   struct parameter_block blocks[ROOM];
   memset(blocks, OLD_BYTE, sizeof(blocks));
   count = test_model_list_parameters(&model, blocks, TEST_BLOCK_COUNT - 1);
   bool is_right = (count == 0 && are_untouched(blocks, ROOM));
-  failure_count += unit_test_report("parameter_fill_list()", is_right, "room for one block too few");
+  failure_count += unit_test_report("parameter_fill_list()", "room for one block too few", is_right);
   count = test_model_list_parameters(&model, blocks, 0);
   is_right = (count == 0 && are_untouched(blocks, ROOM));
-  failure_count += unit_test_report("parameter_fill_list()", is_right, "an array with the room 0");
+  failure_count += unit_test_report("parameter_fill_list()", "an array with the room 0", is_right);
   count = test_model_list_parameters(&model, blocks, TEST_BLOCK_COUNT);
-  return failure_count + unit_test_report("parameter_fill_list()", count == TEST_BLOCK_COUNT, "room for exactly the blocks");
+  return failure_count + unit_test_report("parameter_fill_list()", "room for exactly the blocks", count == TEST_BLOCK_COUNT);
 }
 
 /**
  * Call both functions without what they need.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_missing_arguments(void) {
+static size_t check_missing_arguments(void) {
   struct parameter_block block = {.name = "weight", .values = some_values, .count = 4};
   const struct refusal tests[] = {
     {"a missing function", NULL, &block, PARAMETER_BAD_ARGUMENT, 0},
     {"a missing model", collect_without_model, NULL, PARAMETER_BAD_ARGUMENT, 0},
   };
-  int failure_count = check_refusals(tests, sizeof(tests) / sizeof(tests[0]));
+  size_t failure_count = check_refusals(tests, sizeof(tests) / sizeof(tests[0]));
   enum parameter_status status = parameter_check_collection(collect_one, &block, NULL, 0);
-  failure_count += unit_test_report("parameter_check_collection()", status == PARAMETER_BAD_ARGUMENT, "a missing array");
+  failure_count += unit_test_report("parameter_check_collection()", "a missing array", status == PARAMETER_BAD_ARGUMENT);
   struct parameter_block blocks[1];
   status = parameter_check_collection(collect_one, &block, blocks, 0);
-  failure_count += unit_test_report("parameter_check_collection()", status == PARAMETER_BAD_ARGUMENT, "an array without room");
+  failure_count += unit_test_report("parameter_check_collection()", "an array without room", status == PARAMETER_BAD_ARGUMENT);
   status = parameter_check_collection(collect_one, &block, blocks, 1);
   bool is_right = (status == PARAMETER_OK && is_block_of(&blocks[0], "weight", &block));
-  return failure_count + unit_test_report("parameter_check_collection()", is_right, "one block without a gradient");
+  return failure_count + unit_test_report("parameter_check_collection()", "one block without a gradient", is_right);
 }
 
 /**
  * Add blocks that are refused.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_wrong_blocks(void) {
+static size_t check_wrong_blocks(void) {
   struct parameter_block empty = {.count = 0};
   struct parameter_block without_name = {.name = "", .values = some_values, .count = 4};
   struct parameter_block without_values = {.name = "weight", .count = 4};
@@ -475,10 +474,10 @@ static int check_wrong_blocks(void) {
 /**
  * Add parts that are refused.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_wrong_parts(void) {
+static size_t check_wrong_parts(void) {
   const struct parameter_block block = {.name = "weight", .values = some_values, .count = 4};
   struct part_case without_name = {.block = block, .counted = 1, .written = 1};
   struct part_case empty_name = {.name = "", .block = block, .counted = 1, .written = 1};
@@ -504,10 +503,10 @@ static int check_wrong_parts(void) {
 /**
  * Give another number of blocks in the second call.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_uneven_calls(void) {
+static size_t check_uneven_calls(void) {
   const struct parameter_block block = {.name = "weight", .values = some_values, .count = 4};
   struct part_case fewer = {.block = block, .counted = 2, .written = 1};
   struct part_case more = {.block = block, .counted = 2, .written = 3};
@@ -521,10 +520,10 @@ static int check_uneven_calls(void) {
 /**
  * Add parts with names at the limit, and one behind it.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_long_names(void) {
+static size_t check_long_names(void) {
   char part_name[PARAMETER_NAME_SIZE + 1] = "";
   size_t part_length = LONGEST_NAME - (sizeof(", bias") - 1);
   memset(part_name, 'x', part_length);
@@ -533,7 +532,7 @@ static int check_long_names(void) {
   memset(blocks, OLD_BYTE, sizeof(blocks));
   size_t count = parameter_fill_list(collect_part, &test, blocks, 1);
   const char *end = memchr(blocks[0].name, '\0', PARAMETER_NAME_SIZE);
-  int failure_count = unit_test_report("parameter_end_part()", count == 1 && end == &blocks[0].name[LONGEST_NAME], "the longest name that fits");
+  size_t failure_count = unit_test_report("parameter_end_part()", "the longest name that fits", count == 1 && end == &blocks[0].name[LONGEST_NAME]);
   part_name[part_length] = 'x';
   const struct refusal longer = {"a name that is one character too long", collect_part, &test, PARAMETER_TOO_LARGE, 1};
   failure_count += check_refusals(&longer, 1);
@@ -548,41 +547,41 @@ static int check_long_names(void) {
 /**
  * Look at what a part gets: the rest of the array, and its prefix.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_begun_parts(void) {
+static size_t check_begun_parts(void) {
   struct parameter_block blocks[ROOM];
   struct parameter_collector collector = {.blocks = blocks, .room = ROOM, .count = 2, .status = PARAMETER_OK};
   struct parameter_part part = parameter_begin_part(&collector, "query");
   int difference = strcmp(part.prefix, "query, ");
   bool is_right = (part.blocks == &blocks[2] && part.room == ROOM - 2 && part.count == 0);
-  int failure_count = unit_test_report("parameter_begin_part()", is_right && difference == 0, "the rest of the array");
+  size_t failure_count = unit_test_report("parameter_begin_part()", "the rest of the array", is_right && difference == 0);
   part = parameter_begin_numbered_part(&collector, "layer", SIZE_MAX);
   difference = (SIZE_MAX == UINT64_MAX) ? strcmp(part.prefix, "layer 18446744073709551615, ") : 0;
-  return failure_count + unit_test_report("parameter_begin_numbered_part()", difference == 0, "the largest number");
+  return failure_count + unit_test_report("parameter_begin_numbered_part()", "the largest number", difference == 0);
 }
 
 /**
  * Mark a block that no loss depends on, in a part of parts.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_marks(void) {
+static size_t check_marks(void) {
   struct test_model model;
   enum parameter_status status = test_model_start(&model, 1.0);
   struct marked_model test = {&model, "encoder, layer 1, bias"};
   struct parameter_block blocks[ROOM];
   size_t count = parameter_fill_list(collect_marked, &test, blocks, ROOM);
-  int failure_count = unit_test_report("parameter_end_part()", status == PARAMETER_OK && count == ROOM, "a part of parts, and a block behind it");
+  size_t failure_count = unit_test_report("parameter_end_part()", "a part of parts, and a block behind it", status == PARAMETER_OK && count == ROOM);
   size_t marked_count = 0;
   for (size_t i = 0; i < count; i++) {
     marked_count += blocks[i].is_without_effect ? 1 : 0;
   }
   int difference = strcmp(blocks[3].name, "encoder, layer 1, bias");
   bool is_right = (marked_count == 1 && blocks[3].is_without_effect);
-  failure_count += unit_test_report("parameter_mark_without_effect()", is_right && difference == 0, "only the block with the name");
+  failure_count += unit_test_report("parameter_mark_without_effect()", "only the block with the name", is_right && difference == 0);
   struct marked_model short_name = {&model, "layer 1, bias"};
   struct marked_model later_block = {&model, "scale"};
   struct marked_model no_name = {&model, NULL};
@@ -597,10 +596,10 @@ static int check_marks(void) {
 /**
  * Go on after a mistake: the first one counts, and nothing is added after it.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_after_mistake(void) {
+static size_t check_after_mistake(void) {
   struct test_model model;
   enum parameter_status status = test_model_start(&model, 1.0);
   struct marked_model test = {&model, "no such block"};
@@ -608,30 +607,30 @@ static int check_after_mistake(void) {
   struct parameter_collector collector = {.blocks = blocks, .room = ROOM, .status = PARAMETER_OK};
   collect_after_mistake(&collector, &test);
   bool is_right = (status == PARAMETER_OK && collector.status == PARAMETER_WRONG_FORM && collector.count == 1);
-  return unit_test_report("the collector", is_right, "nothing is added after the first mistake");
+  return unit_test_report("the collector", "nothing is added after the first mistake", is_right);
 }
 
 /**
  * Call the functions for a collector without one.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_missing_collector(void) {
+static size_t check_missing_collector(void) {
   const struct parameter_block block = {.name = "weight", .values = some_values, .count = 4};
   parameter_collect_block(NULL, &block);
   struct parameter_part part = parameter_begin_part(NULL, "query");
   bool is_right = (part.blocks == NULL && part.room == 0 && part.count == 0);
-  int failure_count = unit_test_report("parameter_begin_part()", is_right, "a NULL collector");
+  size_t failure_count = unit_test_report("parameter_begin_part()", "a NULL collector", is_right);
   part.count = 1;
   parameter_end_part(NULL, &part);
   parameter_mark_without_effect(NULL, "weight");
-  return failure_count + unit_test_report("the collector", part.count == 1, "nothing happens without one");
+  return failure_count + unit_test_report("the collector", "nothing happens without one", part.count == 1);
 }
 
 /** {@inheritdoc} */
-int run_collector_unit_tests(void) {
-  int failure_count = check_model();
+size_t run_collector_unit_tests(void) {
+  size_t failure_count = check_model();
   failure_count += check_room();
   failure_count += check_missing_arguments();
   failure_count += check_wrong_blocks();
@@ -642,5 +641,5 @@ int run_collector_unit_tests(void) {
   failure_count += check_marks();
   failure_count += check_after_mistake();
   failure_count += check_missing_collector();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

@@ -34,11 +34,11 @@
  */
 int main(void) {
   static const struct unit_test_group groups[] = {
-    {"how a model makes its list", run_collector_unit_tests},
-    {"the questions about a list", run_list_unit_tests},
-    {"the copies of the values", run_values_unit_tests},
-    {"the gradient and its limit", run_gradient_unit_tests},
-    {"the sentences for the statuses", run_status_unit_tests},
+    {"how a model makes its list", run_collector_unit_tests, NULL},
+    {"the questions about a list", run_list_unit_tests, NULL},
+    {"the copies of the values", run_values_unit_tests, NULL},
+    {"the gradient and its limit", run_gradient_unit_tests, NULL},
+    {"the sentences for the statuses", run_status_unit_tests, NULL},
   };
-  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]), NULL, NULL);
+  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]));
 }

@@ -21,12 +21,14 @@
 #ifndef GRADIENT_UNIT_TESTS_H
 #define GRADIENT_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Measure, limit and clear gradients.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_gradient_unit_tests(void);
+size_t run_gradient_unit_tests(void);
 
 #endif // GRADIENT_UNIT_TESTS_H

@@ -21,7 +21,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
 #include <test.h>
 #include "../include/parameter.h"
@@ -93,66 +92,66 @@ static const struct wrong_pair wrong_pairs[] = {
 /**
  * Check lists that aren't complete.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_wrong_pairs(void) {
-  int failure_count = 0;
+static size_t check_wrong_pairs(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(wrong_pairs) / sizeof(wrong_pairs[0]); i++) {
     enum parameter_status status = parameter_check(wrong_pairs[i].blocks, PAIR_COUNT);
-    failure_count += unit_test_report("parameter_check()", status == wrong_pairs[i].expected, wrong_pairs[i].name);
+    failure_count += unit_test_report("parameter_check()", wrong_pairs[i].name, status == wrong_pairs[i].expected);
   }
   struct parameter_block endless = {.values = numbers, .count = 4};
   memset(endless.name, 'x', PARAMETER_NAME_SIZE);
   enum parameter_status status = parameter_check(&endless, 1);
-  return failure_count + unit_test_report("parameter_check()", status == PARAMETER_BAD_ARGUMENT, "a name without its zero");
+  return failure_count + unit_test_report("parameter_check()", "a name without its zero", status == PARAMETER_BAD_ARGUMENT);
 }
 
 /**
  * Check lists that are complete, and ones that aren't there.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_lists(void) {
+static size_t check_lists(void) {
   struct test_model model;
   enum parameter_status start_status = test_model_start(&model, 1.0);
   enum parameter_status status = parameter_check(model.blocks, model.block_count);
-  int failure_count = unit_test_report("parameter_check()", start_status == PARAMETER_OK && status == PARAMETER_OK, "the list of a model");
+  size_t failure_count = unit_test_report("parameter_check()", "the list of a model", start_status == PARAMETER_OK && status == PARAMETER_OK);
   memcpy(model.blocks[3].name, model.blocks[0].name, PARAMETER_NAME_SIZE);
   status = parameter_check(model.blocks, model.block_count);
-  failure_count += unit_test_report("parameter_check()", status == PARAMETER_WRONG_FORM, "the first and the last of four blocks with the same name");
+  failure_count += unit_test_report("parameter_check()", "the first and the last of four blocks with the same name", status == PARAMETER_WRONG_FORM);
   const struct parameter_block neighbors[PAIR_COUNT] = {{.name = "weight", .values = numbers, .count = 4}, {.name = "bias", .values = numbers + 4, .count = 4}};
   status = parameter_check(neighbors, PAIR_COUNT);
-  failure_count += unit_test_report("parameter_check()", status == PARAMETER_OK, "two blocks side by side in one array, without a gradient");
+  failure_count += unit_test_report("parameter_check()", "two blocks side by side in one array, without a gradient", status == PARAMETER_OK);
   status = parameter_check(NULL, PAIR_COUNT);
-  failure_count += unit_test_report("parameter_check()", status == PARAMETER_BAD_ARGUMENT, "a NULL list");
+  failure_count += unit_test_report("parameter_check()", "a NULL list", status == PARAMETER_BAD_ARGUMENT);
   status = parameter_check(neighbors, 0);
-  return failure_count + unit_test_report("parameter_check()", status == PARAMETER_BAD_ARGUMENT, "a list without a block");
+  return failure_count + unit_test_report("parameter_check()", "a list without a block", status == PARAMETER_BAD_ARGUMENT);
 }
 
 /**
  * Count the values.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_counts(void) {
+static size_t check_counts(void) {
   struct test_model model;
   enum parameter_status start_status = test_model_start(&model, 1.0);
   size_t value_count = UNTOUCHED_COUNT;
   enum parameter_status status = parameter_count_values(model.blocks, model.block_count, &value_count);
   bool is_right = (status == PARAMETER_OK && value_count == TEST_VALUE_COUNT);
-  int failure_count = unit_test_report("parameter_count_values()", start_status == PARAMETER_OK && is_right, "the values of a model");
+  size_t failure_count = unit_test_report("parameter_count_values()", "the values of a model", start_status == PARAMETER_OK && is_right);
   status = parameter_count_values(model.blocks, model.block_count, NULL);
-  failure_count += unit_test_report("parameter_count_values()", status == PARAMETER_BAD_ARGUMENT, "a NULL result");
+  failure_count += unit_test_report("parameter_count_values()", "a NULL result", status == PARAMETER_BAD_ARGUMENT);
   value_count = UNTOUCHED_COUNT;
   status = parameter_count_values(NULL, TEST_BLOCK_COUNT, &value_count);
-  failure_count += unit_test_report("parameter_count_values()", status == PARAMETER_BAD_ARGUMENT && value_count == 0, "a NULL list");
+  failure_count += unit_test_report("parameter_count_values()", "a NULL list", status == PARAMETER_BAD_ARGUMENT && value_count == 0);
   const struct parameter_block large = {.name = "weight", .values = numbers, .count = SIZE_MAX / sizeof(double) + 1};
   value_count = UNTOUCHED_COUNT;
   status = parameter_count_values(&large, 1, &value_count);
-  return failure_count + unit_test_report("parameter_count_values()", status == PARAMETER_TOO_LARGE && value_count == 0, "one value more than any memory has");
+  return failure_count + unit_test_report("parameter_count_values()", "one value more than any memory has", status == PARAMETER_TOO_LARGE && value_count == 0);
 }
 
 /**
@@ -167,26 +166,26 @@ static int check_counts(void) {
  * @param const char *label
  *   What the test is for.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_place(const struct parameter_block *blocks, const char *name, size_t expected, const char *label) {
+static size_t check_place(const struct parameter_block *blocks, const char *name, size_t expected, const char *label) {
   size_t place = UNTOUCHED_COUNT;
   bool is_there = parameter_has_block(name, blocks, TEST_BLOCK_COUNT, &place);
   bool is_expected = (expected != SIZE_MAX);
-  return unit_test_report("parameter_has_block()", is_there == is_expected && place == expected, label);
+  return unit_test_report("parameter_has_block()", label, is_there == is_expected && place == expected);
 }
 
 /**
  * Look for blocks that are there, and for others.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_places(void) {
+static size_t check_places(void) {
   struct test_model model;
   enum parameter_status status = test_model_start(&model, 1.0);
-  int failure_count = unit_test_report("parameter_has_block()", status == PARAMETER_OK, "the model for the search");
+  size_t failure_count = unit_test_report("parameter_has_block()", "the model for the search", status == PARAMETER_OK);
   failure_count += check_place(model.blocks, "layer 0, weight", 0, "the first block");
   failure_count += check_place(model.blocks, "layer 1, bias", 3, "the last block");
   failure_count += check_place(model.blocks, "layer 1", SIZE_MAX, "only the beginning of a name");
@@ -195,46 +194,46 @@ static int check_places(void) {
   failure_count += check_place(model.blocks, NULL, SIZE_MAX, "a NULL name");
   failure_count += check_place(NULL, "layer 1, bias", SIZE_MAX, "a NULL list");
   bool is_behind = parameter_has_block("layer 1, bias", model.blocks, model.block_count - 1, NULL);
-  failure_count += unit_test_report("parameter_has_block()", !is_behind, "a block behind the end of the list");
+  failure_count += unit_test_report("parameter_has_block()", "a block behind the end of the list", !is_behind);
   bool is_there = parameter_has_block("layer 1, bias", model.blocks, model.block_count, NULL);
   bool is_other_there = parameter_has_block("layer 2, bias", model.blocks, model.block_count, NULL);
-  return failure_count + unit_test_report("parameter_has_block()", is_there && !is_other_there, "without a place for the answer");
+  return failure_count + unit_test_report("parameter_has_block()", "without a place for the answer", is_there && !is_other_there);
 }
 
 /**
  * Compare the forms of two lists.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_forms(void) {
+static size_t check_forms(void) {
   struct test_model first;
   struct test_model second;
   enum parameter_status first_status = test_model_start(&first, 1.0);
   enum parameter_status second_status = test_model_start(&second, 100.0);
   bool are_alike = parameter_are_alike(first.blocks, first.block_count, second.blocks, second.block_count);
-  int failure_count = unit_test_report("parameter_are_alike()", first_status == PARAMETER_OK && second_status == PARAMETER_OK && are_alike, "two models with other values");
+  size_t failure_count = unit_test_report("parameter_are_alike()", "two models with other values", first_status == PARAMETER_OK && second_status == PARAMETER_OK && are_alike);
   are_alike = parameter_are_alike(first.blocks, first.block_count, second.blocks, second.block_count - 1);
-  failure_count += unit_test_report("parameter_are_alike()", !are_alike, "another number of blocks");
+  failure_count += unit_test_report("parameter_are_alike()", "another number of blocks", !are_alike);
   second.blocks[3].count--;
   are_alike = parameter_are_alike(first.blocks, first.block_count, second.blocks, second.block_count);
-  failure_count += unit_test_report("parameter_are_alike()", !are_alike, "another size of the last block");
+  failure_count += unit_test_report("parameter_are_alike()", "another size of the last block", !are_alike);
   second.blocks[3].count++;
   second.blocks[2].name[6] = '0';
   are_alike = parameter_are_alike(first.blocks, first.block_count, second.blocks, second.block_count);
-  failure_count += unit_test_report("parameter_are_alike()", !are_alike, "another name of a block");
+  failure_count += unit_test_report("parameter_are_alike()", "another name of a block", !are_alike);
   are_alike = parameter_are_alike(first.blocks, first.block_count, NULL, first.block_count);
-  failure_count += unit_test_report("parameter_are_alike()", !are_alike, "a NULL second list");
+  failure_count += unit_test_report("parameter_are_alike()", "a NULL second list", !are_alike);
   are_alike = parameter_are_alike(NULL, first.block_count, first.blocks, first.block_count);
-  return failure_count + unit_test_report("parameter_are_alike()", !are_alike, "a NULL first list");
+  return failure_count + unit_test_report("parameter_are_alike()", "a NULL first list", !are_alike);
 }
 
 /** {@inheritdoc} */
-int run_list_unit_tests(void) {
-  int failure_count = check_lists();
+size_t run_list_unit_tests(void) {
+  size_t failure_count = check_lists();
   failure_count += check_wrong_pairs();
   failure_count += check_counts();
   failure_count += check_places();
   failure_count += check_forms();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

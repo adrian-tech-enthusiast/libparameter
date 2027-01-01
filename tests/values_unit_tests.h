@@ -21,12 +21,14 @@
 #ifndef VALUES_UNIT_TESTS_H
 #define VALUES_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Copy values from one model to another one, into an array, and back.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_values_unit_tests(void);
+size_t run_values_unit_tests(void);
 
 #endif // VALUES_UNIT_TESTS_H

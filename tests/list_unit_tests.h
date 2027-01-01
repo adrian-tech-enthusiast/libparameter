@@ -21,12 +21,14 @@
 #ifndef LIST_UNIT_TESTS_H
 #define LIST_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Check lists, count their values, look for blocks and compare two lists.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_list_unit_tests(void);
+size_t run_list_unit_tests(void);
 
 #endif // LIST_UNIT_TESTS_H
