@@ -1,0 +1,5 @@
+# The libraries this one needs, in dependency order: name, tag, and public or private. libnum and
+# liballocator only give functions of their headers, so nothing is linked.
+libnum v2.0.0 public
+liballocator v4.0.0 public
+libtest v4.0.0 public tests
