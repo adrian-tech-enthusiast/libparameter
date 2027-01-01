@@ -66,7 +66,8 @@ install version 1.0.0:
 
    ```bash
    VERSION=v1.0.0
-   sudo curl -fL https://github.com/adrian-tech-enthusiast/libparameter/releases/download/$VERSION/libparameter.so -o /usr/local/lib/libparameter.so
+   sudo curl -fL https://github.com/adrian-tech-enthusiast/libparameter/releases/download/$VERSION/libparameter.so.1 -o /usr/local/lib/libparameter.so.1
+   sudo ln -sf libparameter.so.1 /usr/local/lib/libparameter.so
    for header in parameter parameter_status_codes; do
      sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libparameter/$VERSION/include/$header.h -o /usr/local/include/$header.h
    done
