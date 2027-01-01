@@ -60,12 +60,12 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libparameter/releases). These commands
-install version 1.0.0:
+install version 1.0.1:
 
 1. Download the library and its two headers:
 
    ```bash
-   VERSION=v1.0.0
+   VERSION=v1.0.1
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libparameter/releases/download/$VERSION/libparameter.so.1 -o /usr/local/lib/libparameter.so.1
    sudo ln -sf libparameter.so.1 /usr/local/lib/libparameter.so
    for header in parameter parameter_status_codes; do
