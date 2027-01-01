@@ -24,7 +24,6 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include <num_array.h>
 #include <num_bits.h>
 #include <test.h>
 #include "../include/parameter.h"
