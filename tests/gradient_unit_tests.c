@@ -209,6 +209,24 @@ static int check_limit(double limit, double scale, const char *name) {
 }
 
 /**
+ * Limit a gradient to the length that it has. Its numbers would change in their last digits if they
+ * were divided and multiplied again.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_exact_limit(void) {
+  struct test_model model;
+  bool has_started = start_with_gradient(&model, 0.5, 0.9);
+  double length = UNTOUCHED_LENGTH;
+  enum parameter_status measure_status = parameter_measure_gradient(model.blocks, model.block_count, &length);
+  enum parameter_status limit_status = parameter_limit_gradient(model.blocks, model.block_count, length, NULL);
+  bool is_unchanged = has_gradient(&model, 0.5, 0.9);
+  bool has_answers = (measure_status == PARAMETER_OK && limit_status == PARAMETER_OK);
+  return unit_test_report("parameter_limit_gradient()", has_started && has_answers && is_unchanged, "a length that is the limit leaves each digit");
+}
+
+/**
  * Limit gradients that are too long, and ones that aren't.
  *
  * @return int
@@ -219,6 +237,7 @@ static int check_limits(void) {
   failure_count += check_limit(5.0, 1.0, "a limit that is the length");
   failure_count += check_limit(100.0, 1.0, "a limit far above the length");
   failure_count += check_limit(PARAMETER_NO_LIMIT, 1.0, "no limit");
+  failure_count += check_exact_limit();
   struct test_model model;
   bool has_started = start_with_gradient(&model, DBL_MAX, DBL_MAX);
   enum parameter_status status = parameter_limit_gradient(model.blocks, model.block_count, 1.0, NULL);

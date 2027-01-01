@@ -252,7 +252,8 @@ bool parameter_are_alike(const struct parameter_block *first, size_t first_count
  *   enum parameter_status status = parameter_copy_values(&copy);
  *
  * @param const struct parameter_copy *copy
- *   The two lists. They may be the same one.
+ *   The two lists. They may be the same one. Two different lists share no value: nobody finds such
+ *   a call, and some values may be copied twice then.
  *
  * @return enum parameter_status
  *   PARAMETER_OK; PARAMETER_WRONG_FORM when the lists aren't alike; or PARAMETER_BAD_ARGUMENT.

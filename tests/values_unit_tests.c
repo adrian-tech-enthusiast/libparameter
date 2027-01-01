@@ -150,11 +150,38 @@ static int check_wrong_arrays(void) {
   return failure_count + unit_test_report("parameter_copy_from_array()", change_count == 0, "no refused call has changed a value");
 }
 
+/**
+ * Give an array that begins in the middle of a block, and one that ends there.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_shared_places(void) {
+  double numbers[TEST_WEIGHT_COUNT + 2];
+  num_fill(UNTOUCHED_VALUE, numbers, TEST_WEIGHT_COUNT + 2);
+  double *later = &numbers[2];
+  struct test_model model;
+  enum parameter_status status = test_model_start(&model, FIRST_START);
+  int failure_count = unit_test_report("parameter_copy_to_array()", status == PARAMETER_OK, "the model for the shared places");
+  struct parameter_block block = model.blocks[0];
+  block.values = numbers;
+  enum parameter_status to_status = parameter_copy_to_array(&block, 1, later, TEST_WEIGHT_COUNT);
+  enum parameter_status from_status = parameter_copy_from_array(&block, 1, later, TEST_WEIGHT_COUNT);
+  failure_count += unit_test_report("parameter_copy_to_array()", to_status == PARAMETER_BAD_ARGUMENT, "an array that begins inside of a block");
+  failure_count += unit_test_report("parameter_copy_from_array()", from_status == PARAMETER_BAD_ARGUMENT, "an array that begins inside of a block");
+  block.values = later;
+  to_status = parameter_copy_to_array(&block, 1, numbers, TEST_WEIGHT_COUNT);
+  from_status = parameter_copy_from_array(&block, 1, numbers, TEST_WEIGHT_COUNT);
+  failure_count += unit_test_report("parameter_copy_to_array()", to_status == PARAMETER_BAD_ARGUMENT, "an array that ends inside of a block");
+  return failure_count + unit_test_report("parameter_copy_from_array()", from_status == PARAMETER_BAD_ARGUMENT, "an array that ends inside of a block");
+}
+
 /** {@inheritdoc} */
 int run_values_unit_tests(void) {
   int failure_count = check_two_models();
   failure_count += check_refused_copies();
   failure_count += check_there_and_back();
   failure_count += check_wrong_arrays();
+  failure_count += check_shared_places();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
