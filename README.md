@@ -217,11 +217,15 @@ int main(void) {
   double best[2];
   enum parameter_status status = parameter_copy_to_array(&block, 1, best, 2);
   if (status != PARAMETER_OK) {
+    const char *reason = parameter_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
     return EXIT_FAILURE;
   }
   weights[0] = 99.0; // The training goes on, and gets worse.
   status = parameter_copy_from_array(&block, 1, best, 2);
   if (status != PARAMETER_OK) {
+    const char *reason = parameter_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
     return EXIT_FAILURE;
   }
   printf("The best weights are back: %.2f and %.2f.\n", weights[0], weights[1]);
