@@ -34,7 +34,8 @@ enum parameter_status {
   /**
    * The call is wrong: a pointer is NULL, a list has no block, a block has no name, no value or no
    * gradient that the call needs, an array shares a part with the model or is too small for a list,
-   * or a limit is 0, negative or NaN.
+   * the place for the length of a shortened gradient is one of the model's numbers, or a limit is
+   * 0, negative or NaN.
    */
   PARAMETER_BAD_ARGUMENT = 1,
 

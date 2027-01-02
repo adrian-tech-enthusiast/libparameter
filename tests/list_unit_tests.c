@@ -155,6 +155,32 @@ static size_t check_counts(void) {
 }
 
 /**
+ * Count the values into the place of a count that the sum needs.
+ *
+ * @return size_t
+ *   The number of checks that failed.
+ */
+static size_t check_shared_counts(void) {
+  struct test_model model;
+  size_t right_count = 0;
+  for (size_t i = 0; i < TEST_BLOCK_COUNT; i++) {
+    enum parameter_status start_status = test_model_start(&model, 1.0);
+    enum parameter_status status = parameter_count_values(model.blocks, model.block_count, &model.blocks[i].count);
+    bool is_right = (start_status == PARAMETER_OK && status == PARAMETER_OK && model.blocks[i].count == TEST_VALUE_COUNT);
+    right_count += is_right ? 1 : 0;
+  }
+  size_t failure_count = unit_test_size("the sums in the place of a count", right_count, TEST_BLOCK_COUNT);
+
+  // The first block alone isn't too large, and its part of the sum isn't left behind.
+  struct parameter_block large[] = {
+    {.name = "bias", .values = numbers, .count = 1},
+    {.name = "weight", .values = numbers, .count = SIZE_MAX / sizeof(double)},
+  };
+  enum parameter_status status = parameter_count_values(large, 2, &large[1].count);
+  return failure_count + unit_test_report("parameter_count_values()", "one value too many, in the place of a count", status == PARAMETER_TOO_LARGE && large[1].count == 0);
+}
+
+/**
  * Look for a block in a list of four, and see that the place is the right one.
  *
  * @param const struct parameter_block *blocks
@@ -233,6 +259,7 @@ size_t run_list_unit_tests(void) {
   size_t failure_count = check_lists();
   failure_count += check_wrong_pairs();
   failure_count += check_counts();
+  failure_count += check_shared_counts();
   failure_count += check_places();
   failure_count += check_forms();
   return failure_count;
