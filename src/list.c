@@ -137,7 +137,7 @@ static bool has_own_arrays(size_t place, const struct parameter_block *blocks) {
 
 /** {@inheritdoc} */
 bool parameter_internal_has_number(const double *place, const struct parameter_block *blocks, size_t block_count) {
-  if (blocks == NULL) {
+  if (place == NULL || blocks == NULL) {
     return false;
   }
   for (size_t i = 0; i < block_count; i++) {
