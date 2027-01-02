@@ -448,11 +448,49 @@ static size_t check_drawn_gradients(void) {
   return failure_count + unit_test_report("parameter_limit_gradient()", "too long ones are shortened, and the others stay", wrong_limit_count == 0 && shortened_count > ROUND_COUNT / 3);
 }
 
+/**
+ * Limit a gradient, and give one of the model's numbers as the place for the length.
+ *
+ * @return size_t
+ *   The number of checks that failed.
+ */
+static size_t check_shared_lengths(void) {
+  struct test_model model;
+  bool has_started = start_with_gradient(&model, 3.0, -4.0);
+  size_t refused_count = 0;
+  for (size_t i = 0; i < model.block_count; i++) {
+    const struct parameter_block *block = &model.blocks[i];
+    double *const places[] = {&block->values[0], &block->values[block->count - 1], &block->gradient[0], &block->gradient[block->count - 1]};
+    for (size_t j = 0; j < sizeof(places) / sizeof(places[0]); j++) {
+      enum parameter_status status = parameter_limit_gradient(model.blocks, model.block_count, 1.0, places[j]);
+      refused_count += (status == PARAMETER_BAD_ARGUMENT) ? 1 : 0;
+    }
+  }
+  bool has_old_gradient = has_gradient(&model, 3.0, -4.0);
+  size_t change_count = test_model_count_changes(&model, 1.0);
+  size_t failure_count = unit_test_size("the lengths in the place of a number of the model that are refused", refused_count, 4 * TEST_BLOCK_COUNT);
+  failure_count += unit_test_report("parameter_limit_gradient()", "such a length leaves the model as it is", has_started && has_old_gradient && change_count == 0);
+
+  // Right before and right behind a gradient there is no number of the model any more.
+  double room[] = {UNTOUCHED_LENGTH, 3.0, 4.0, UNTOUCHED_LENGTH};
+  double weights[] = {1.0, 1.0};
+  const struct parameter_block block = {.name = "weight", .values = weights, .gradient = &room[1], .count = 2};
+  enum parameter_status before = parameter_limit_gradient(&block, 1, 100.0, &room[0]);
+  enum parameter_status behind = parameter_limit_gradient(&block, 1, 100.0, &room[3]);
+  const double expected[] = {5.0, 3.0, 4.0, 5.0};
+  bool is_right = unit_test_are_same_numbers(room, expected, 4);
+  failure_count += unit_test_report("parameter_limit_gradient()", "a length right before or right behind a gradient", before == PARAMETER_OK && behind == PARAMETER_OK && is_right);
+  enum parameter_status missing = parameter_limit_gradient(NULL, 1, 100.0, &room[0]);
+  bool has_no_length = isnan(room[0]);
+  return failure_count + unit_test_report("parameter_limit_gradient()", "no list has no length", missing == PARAMETER_BAD_ARGUMENT && has_no_length);
+}
+
 /** {@inheritdoc} */
 size_t run_gradient_unit_tests(void) {
   size_t failure_count = check_lengths();
   failure_count += check_limits();
   failure_count += check_refused_limits();
+  failure_count += check_shared_lengths();
   failure_count += check_missing_gradients();
   failure_count += check_clearing();
   failure_count += check_drawn_gradients();

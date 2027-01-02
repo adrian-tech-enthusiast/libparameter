@@ -192,7 +192,8 @@ enum parameter_status parameter_check(const struct parameter_block *blocks, size
  * @param size_t block_count
  *   How many blocks it has.
  * @param size_t *value_count_out
- *   Receives the number of parameters.
+ *   Receives the number of parameters, or 0 after a refusal. It may be the count of a block,
+ *   because it is written last.
  *
  * @return enum parameter_status
  *   PARAMETER_OK; PARAMETER_TOO_LARGE when no memory is large enough for so many values; or
@@ -346,8 +347,9 @@ enum parameter_status parameter_measure_gradient(const struct parameter_block *b
  * @param double limit
  *   The largest length, above 0, or PARAMETER_NO_LIMIT. 0 is refused.
  * @param double *length_out
- *   Receives the length from before, so that a program can tell how often the limit counts. It may
- *   be NULL.
+ *   Receives the length from before, so that a program can tell how often the limit counts, or NaN
+ *   after a refusal. It may be NULL. It is none of the model's numbers: such a call is refused, and
+ *   nothing is written.
  *
  * @return enum parameter_status
  *   PARAMETER_OK; PARAMETER_NOT_FINITE for a NaN or an infinite number in the gradient, which stays

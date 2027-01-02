@@ -172,12 +172,22 @@ enum parameter_status parameter_measure_gradient(const struct parameter_block *b
   return status;
 }
 
-/** {@inheritdoc} */
-enum parameter_status parameter_limit_gradient(const struct parameter_block *blocks, size_t block_count, double limit, double *length_out) {
-  if (length_out != NULL) {
-    *length_out = (double)NAN;
-  }
-
+/**
+ * Make a gradient shorter when it is longer than a limit.
+ *
+ * @param const struct parameter_block *blocks
+ *   The list, with a gradient in each block.
+ * @param size_t block_count
+ *   How many blocks it has.
+ * @param double limit
+ *   The largest length.
+ * @param double *length_out
+ *   Receives the length from before. After a refusal it is as it was.
+ *
+ * @return enum parameter_status
+ *   What parameter_limit_gradient() says.
+ */
+static enum parameter_status limit_gradient(const struct parameter_block *blocks, size_t block_count, double limit, double *length_out) {
   // A NaN isn't above 0 either.
   bool is_limit = (limit > 0.0);
   if (!is_limit) {
@@ -192,8 +202,19 @@ enum parameter_status parameter_limit_gradient(const struct parameter_block *blo
   if (length > limit) {
     shorten(blocks, block_count, size.largest, limit / size.relative_length);
   }
+  *length_out = length;
+  return PARAMETER_OK;
+}
+
+/** {@inheritdoc} */
+enum parameter_status parameter_limit_gradient(const struct parameter_block *blocks, size_t block_count, double limit, double *length_out) {
+  if (parameter_internal_has_number(length_out, blocks, block_count)) {
+    return PARAMETER_BAD_ARGUMENT;
+  }
+  double length = (double)NAN;
+  enum parameter_status status = limit_gradient(blocks, block_count, limit, &length);
   if (length_out != NULL) {
     *length_out = length;
   }
-  return PARAMETER_OK;
+  return status;
 }
