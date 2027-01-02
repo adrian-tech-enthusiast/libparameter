@@ -24,6 +24,8 @@ and give a worse model. A list can't be swapped.
   when it is longer than a limit. No square of a large number becomes infinite on the way.
 - **Nothing old after a mistake:** a refused call changes no array. A single number becomes NaN, a
   count 0 and a place `SIZE_MAX`, so no program goes on with the value from before.
+- **No count that can't be right:** a count that went below 0 is a very large number. The library
+  refuses one that no array can have before it reads the first block.
 - **Nothing hidden:** the library asks for no memory, prints nothing, and keeps nothing between two
   calls. Several threads can use it at the same time, each with a model of its own.
 
@@ -50,8 +52,8 @@ program that uses libparameter doesn't need them:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.0) or later | finds the largest number of a gradient, and divides and clears it |
-| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.2.2](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.2.2) or later | tells whether two arrays share a value |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.1) or later | finds the largest number of a gradient, and divides and clears it |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.3.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.3.0) or later | tells whether two arrays share a value |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -60,12 +62,12 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libparameter/releases). These commands
-install version 1.0.2:
+install version 1.0.3:
 
 1. Download the library and its two headers:
 
    ```bash
-   VERSION=v1.0.2
+   VERSION=v1.0.3
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libparameter/releases/download/$VERSION/libparameter.so.1 -o /usr/local/lib/libparameter.so.1
    sudo ln -sf libparameter.so.1 /usr/local/lib/libparameter.so
    for header in parameter parameter_status_codes; do

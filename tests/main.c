@@ -22,6 +22,7 @@
 #include <test.h>
 #include "collector_unit_tests.h"
 #include "gradient_unit_tests.h"
+#include "impossible_counts_unit_tests.h"
 #include "list_unit_tests.h"
 #include "status_unit_tests.h"
 #include "values_unit_tests.h"
@@ -38,6 +39,7 @@ int main(void) {
     {"the questions about a list", run_list_unit_tests, NULL},
     {"the copies of the values", run_values_unit_tests, NULL},
     {"the gradient and its limit", run_gradient_unit_tests, NULL},
+    {"counts that no array can have", run_impossible_counts_unit_tests, NULL},
     {"the sentences for the statuses", run_status_unit_tests, NULL},
   };
   return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]));

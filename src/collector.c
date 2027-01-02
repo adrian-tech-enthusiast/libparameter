@@ -23,6 +23,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+#include <allocator_size.h>
 #include "../include/parameter.h"
 #include "list.h"
 
@@ -265,6 +266,10 @@ static void fill_list(parameter_collect_function collect, void *context, struct 
   list->status = PARAMETER_BAD_ARGUMENT;
   bool is_array_missing = (list->blocks == NULL && list->room != 0);
   if (collect == NULL || context == NULL || is_array_missing) {
+    return;
+  }
+  if (!allocator_is_possible(list->room, sizeof(list->blocks[0]))) {
+    list->status = PARAMETER_TOO_LARGE;
     return;
   }
   struct parameter_collector counter = {.status = PARAMETER_OK};

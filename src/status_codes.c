@@ -30,7 +30,7 @@ const char* parameter_status_text(enum parameter_status status) {
     case PARAMETER_NOT_FINITE:
       return "The gradient has a NaN or an infinite number.";
     case PARAMETER_TOO_LARGE:
-      return "Something is too large: a name, or all values together.";
+      return "Something is too large: a name, a count, or all values together.";
     case PARAMETER_WRONG_FORM:
       return "The parts don't belong together: other names, other sizes, or a value in two blocks.";
     default:

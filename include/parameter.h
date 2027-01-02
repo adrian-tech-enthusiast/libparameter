@@ -51,6 +51,9 @@
  *   count 0 and a place SIZE_MAX, so that no program goes on with the number from before.
  * - They look at each pointer and each size of a list. parameter_check() looks at the names and at
  *   shared values too, once for each new list.
+ * - A count is at most as large as an array can be: PTRDIFF_MAX bytes. One that went below 0, as in
+ *   part_count - skipped_count, is above that. The answer is PARAMETER_TOO_LARGE then, before the
+ *   first block is read.
  * - A block is const for a function that only reads the list, and the numbers behind it aren't:
  *   whoever has the list can change every weight. So a model lists its parameters for nobody who
  *   may only read the model.
@@ -180,7 +183,7 @@ struct parameter_copy {
  *     with the count 0. An array that nobody has filled is refused so, when it began with {0}.
  *   - PARAMETER_WRONG_FORM for two blocks with the same name or with a value in common, and for a
  *     list in which some blocks have a gradient and others have none
- *   - PARAMETER_TOO_LARGE when no memory is large enough for so many values
+ *   - PARAMETER_TOO_LARGE when no array can have so many blocks or values
  */
 enum parameter_status parameter_check(const struct parameter_block *blocks, size_t block_count);
 
@@ -196,7 +199,7 @@ enum parameter_status parameter_check(const struct parameter_block *blocks, size
  *   because it is written last.
  *
  * @return enum parameter_status
- *   PARAMETER_OK; PARAMETER_TOO_LARGE when no memory is large enough for so many values; or
+ *   PARAMETER_OK; PARAMETER_TOO_LARGE when no array can have so many blocks or values; or
  *   PARAMETER_BAD_ARGUMENT.
  */
 enum parameter_status parameter_count_values(const struct parameter_block *blocks, size_t block_count, size_t *value_count_out);
@@ -215,7 +218,8 @@ enum parameter_status parameter_count_values(const struct parameter_block *block
  *   NULL.
  *
  * @return bool
- *   true when there is one; false also when something is missing in the call.
+ *   true when there is one; false also when something is missing in the call, and for more blocks
+ *   than an array can have.
  */
 bool parameter_has_block(const char *name, const struct parameter_block *blocks, size_t block_count, size_t *place_out);
 
@@ -235,7 +239,8 @@ bool parameter_has_block(const char *name, const struct parameter_block *blocks,
  *   How many blocks that one has.
  *
  * @return bool
- *   true when they are alike; false also when one of them is missing or incomplete.
+ *   true when they are alike; false also when one of them is missing or incomplete, or has more
+ *   blocks or values than an array can have.
  */
 bool parameter_are_alike(const struct parameter_block *first, size_t first_count, const struct parameter_block *second, size_t second_count);
 
@@ -257,8 +262,8 @@ bool parameter_are_alike(const struct parameter_block *first, size_t first_count
  *   a call, and some values may be copied twice then.
  *
  * @return enum parameter_status
- *   PARAMETER_OK; PARAMETER_WRONG_FORM when the lists aren't alike; or PARAMETER_BAD_ARGUMENT.
- *   Nothing is copied then.
+ *   PARAMETER_OK; PARAMETER_WRONG_FORM when the lists aren't alike; PARAMETER_TOO_LARGE; or
+ *   PARAMETER_BAD_ARGUMENT. Nothing is copied then.
  */
 enum parameter_status parameter_copy_values(const struct parameter_copy *copy);
 
@@ -309,7 +314,7 @@ enum parameter_status parameter_copy_from_array(const struct parameter_block *bl
  *   How many blocks it has.
  *
  * @return enum parameter_status
- *   PARAMETER_OK or PARAMETER_BAD_ARGUMENT.
+ *   PARAMETER_OK, PARAMETER_TOO_LARGE or PARAMETER_BAD_ARGUMENT. No number has changed then.
  */
 enum parameter_status parameter_clear_gradient(const struct parameter_block *blocks, size_t block_count);
 
@@ -329,8 +334,8 @@ enum parameter_status parameter_clear_gradient(const struct parameter_block *blo
  *   is finite.
  *
  * @return enum parameter_status
- *   PARAMETER_OK; PARAMETER_NOT_FINITE for a NaN or an infinite number in the gradient; or
- *   PARAMETER_BAD_ARGUMENT.
+ *   PARAMETER_OK; PARAMETER_NOT_FINITE for a NaN or an infinite number in the gradient;
+ *   PARAMETER_TOO_LARGE; or PARAMETER_BAD_ARGUMENT.
  */
 enum parameter_status parameter_measure_gradient(const struct parameter_block *blocks, size_t block_count, double *length_out);
 
@@ -353,7 +358,7 @@ enum parameter_status parameter_measure_gradient(const struct parameter_block *b
  *
  * @return enum parameter_status
  *   PARAMETER_OK; PARAMETER_NOT_FINITE for a NaN or an infinite number in the gradient, which stays
- *   as it is; or PARAMETER_BAD_ARGUMENT.
+ *   as it is; PARAMETER_TOO_LARGE; or PARAMETER_BAD_ARGUMENT.
  *
  * @see https://arxiv.org/abs/1211.5063
  *   Pascanu, Mikolov and Bengio, 2013, algorithm 1.
@@ -486,9 +491,10 @@ struct parameter_part {
  *
  * @return size_t
  *   How many blocks the list has: all of them were written, or none for NULL. 0 when the call is
- *   refused: without a model, without an array for the room, for an array that is too small, and
- *   for a mistake in the function of the model. An array that is too small stays as it is. After a
- *   mistake that is only found in the names, every block that was written is empty.
+ *   refused: without a model, without an array for the room, for an array that is too small, for
+ *   more room than an array can have, and for a mistake in the function of the model. An array that
+ *   is too small stays as it is. After a mistake that is only found in the names, every block that
+ *   was written is empty.
  */
 size_t parameter_fill_list(parameter_collect_function collect, void *context, struct parameter_block *blocks_out, size_t room);
 
@@ -515,7 +521,7 @@ size_t parameter_fill_list(parameter_collect_function collect, void *context, st
  *     small; for a model without a block; for a block without a name, without values or with the
  *     count 0; and for a part without a name, one that nobody has asked, and one that is refused.
  *     The function of that part has its own test
- *   - PARAMETER_TOO_LARGE for a name that is too long
+ *   - PARAMETER_TOO_LARGE for a name that is too long, and for more room than an array can have
  *   - PARAMETER_WRONG_FORM for a mark without its block, for a part that says it has more blocks
  *     than there is room for, and for another number of blocks in the second call
  */

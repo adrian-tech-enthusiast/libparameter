@@ -85,7 +85,7 @@ static const struct wrong_pair wrong_pairs[] = {
   {"a gradient in the values of the block behind", {{.name = "weight", .values = numbers, .gradient = numbers + 8, .count = 4}, {.name = "bias", .values = numbers + 8, .gradient = numbers + 12, .count = 4}}, PARAMETER_WRONG_FORM},
   {"only the first block has a gradient", {{.name = "weight", .values = numbers, .gradient = numbers + 8, .count = 4}, {.name = "bias", .values = numbers + 4, .count = 4}}, PARAMETER_WRONG_FORM},
   {"only the second block has a gradient", {{.name = "weight", .values = numbers, .count = 4}, {.name = "bias", .values = numbers + 4, .gradient = numbers + 8, .count = 4}}, PARAMETER_WRONG_FORM},
-  {"more values than any memory has", {{.name = "weight", .values = numbers, .count = SIZE_MAX / sizeof(double)}, {.name = "bias", .values = numbers + 4, .count = 1}}, PARAMETER_TOO_LARGE},
+  {"more values than any array has", {{.name = "weight", .values = numbers, .count = (size_t)PTRDIFF_MAX / sizeof(double)}, {.name = "bias", .values = numbers + 4, .count = 1}}, PARAMETER_TOO_LARGE},
   {"a count that is no count", {{.name = "weight", .values = numbers, .count = SIZE_MAX}, {.name = "bias", .values = numbers + 4, .count = 1}}, PARAMETER_TOO_LARGE},
 };
 
@@ -148,10 +148,10 @@ static size_t check_counts(void) {
   value_count = UNTOUCHED_COUNT;
   status = parameter_count_values(NULL, TEST_BLOCK_COUNT, &value_count);
   failure_count += unit_test_report("parameter_count_values()", "a NULL list", status == PARAMETER_BAD_ARGUMENT && value_count == 0);
-  const struct parameter_block large = {.name = "weight", .values = numbers, .count = SIZE_MAX / sizeof(double) + 1};
+  const struct parameter_block large = {.name = "weight", .values = numbers, .count = (size_t)PTRDIFF_MAX / sizeof(double) + 1};
   value_count = UNTOUCHED_COUNT;
   status = parameter_count_values(&large, 1, &value_count);
-  return failure_count + unit_test_report("parameter_count_values()", "one value more than any memory has", status == PARAMETER_TOO_LARGE && value_count == 0);
+  return failure_count + unit_test_report("parameter_count_values()", "one value more than any array has", status == PARAMETER_TOO_LARGE && value_count == 0);
 }
 
 /**
@@ -174,7 +174,7 @@ static size_t check_shared_counts(void) {
   // The first block alone isn't too large, and its part of the sum isn't left behind.
   struct parameter_block large[] = {
     {.name = "bias", .values = numbers, .count = 1},
-    {.name = "weight", .values = numbers, .count = SIZE_MAX / sizeof(double)},
+    {.name = "weight", .values = numbers, .count = (size_t)PTRDIFF_MAX / sizeof(double)},
   };
   enum parameter_status status = parameter_count_values(large, 2, &large[1].count);
   return failure_count + unit_test_report("parameter_count_values()", "one value too many, in the place of a count", status == PARAMETER_TOO_LARGE && large[1].count == 0);
