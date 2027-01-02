@@ -43,6 +43,7 @@
  * - They allocate no memory, keep nothing and print nothing. The list belongs to the program, and
  *   the values and gradients behind it belong to the model. When the model is destroyed, the list
  *   points nowhere.
+ * - Several threads can use them at the same time, each with a model of its own.
  * - A list is two arguments, the array and the number of its blocks. That is the number that the
  *   model gave, and not the room of the array.
  * - A function that can fail because of the numbers or the sizes says how it ended:
