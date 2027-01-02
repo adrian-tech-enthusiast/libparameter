@@ -111,14 +111,16 @@ static double compute_relative_length(const struct parameter_block *blocks, size
  *   Receives the two numbers, on success only.
  *
  * @return enum parameter_status
- *   PARAMETER_OK; PARAMETER_BAD_ARGUMENT for a list without a gradient; or PARAMETER_NOT_FINITE.
+ *   PARAMETER_OK; PARAMETER_BAD_ARGUMENT for a list without a gradient; PARAMETER_TOO_LARGE; or
+ *   PARAMETER_NOT_FINITE.
  */
 static enum parameter_status measure(const struct parameter_block *blocks, size_t block_count, struct gradient_size *size_out) {
-  if (!parameter_internal_has_gradient(blocks, block_count)) {
-    return PARAMETER_BAD_ARGUMENT;
+  enum parameter_status status = parameter_internal_check_gradient(blocks, block_count);
+  if (status != PARAMETER_OK) {
+    return status;
   }
   double largest;
-  enum parameter_status status = find_largest_size(blocks, block_count, &largest);
+  status = find_largest_size(blocks, block_count, &largest);
   if (status != PARAMETER_OK) {
     return status;
   }
@@ -151,8 +153,9 @@ static void shorten(const struct parameter_block *blocks, size_t block_count, do
 
 /** {@inheritdoc} */
 enum parameter_status parameter_clear_gradient(const struct parameter_block *blocks, size_t block_count) {
-  if (!parameter_internal_has_gradient(blocks, block_count)) {
-    return PARAMETER_BAD_ARGUMENT;
+  enum parameter_status status = parameter_internal_check_gradient(blocks, block_count);
+  if (status != PARAMETER_OK) {
+    return status;
   }
   for (size_t i = 0; i < block_count; i++) {
     const struct parameter_block *block = &blocks[i];

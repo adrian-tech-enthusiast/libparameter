@@ -45,8 +45,8 @@ enum parameter_status {
   PARAMETER_NOT_FINITE = 2,
 
   /**
-   * Something is too large: a name for its place in the block, or all values together for any
-   * memory.
+   * Something is too large: a name for its place in the block; or a count of blocks or values, or
+   * all values together, for any array. A count that went below 0 is such a one.
    */
   PARAMETER_TOO_LARGE = 3,
 

@@ -26,8 +26,13 @@
 
 /** {@inheritdoc} */
 enum parameter_status parameter_copy_values(const struct parameter_copy *copy) {
-  if (copy == NULL || !parameter_internal_has_values(copy->from, copy->from_count) || !parameter_internal_has_values(copy->to, copy->to_count)) {
+  if (copy == NULL) {
     return PARAMETER_BAD_ARGUMENT;
+  }
+  enum parameter_status from_status = parameter_internal_check_values(copy->from, copy->from_count);
+  enum parameter_status to_status = parameter_internal_check_values(copy->to, copy->to_count);
+  if (from_status != PARAMETER_OK || to_status != PARAMETER_OK) {
+    return (from_status != PARAMETER_OK) ? from_status : to_status;
   }
   if (!parameter_are_alike(copy->from, copy->from_count, copy->to, copy->to_count)) {
     return PARAMETER_WRONG_FORM;
