@@ -55,7 +55,7 @@ struct status_test {
  */
 static const struct status_test status_tests[] = {
   {"the sentence for PARAMETER_OK", PARAMETER_OK, "It worked."},
-  {"the sentence for PARAMETER_BAD_ARGUMENT", PARAMETER_BAD_ARGUMENT, "The call is wrong: something is missing, a limit isn't above 0, or an array belongs to the model."},
+  {"the sentence for PARAMETER_BAD_ARGUMENT", PARAMETER_BAD_ARGUMENT, "The call is wrong: something is missing, a limit isn't above 0, or an array or the place for a number belongs to the model."},
   {"the sentence for PARAMETER_NOT_FINITE", PARAMETER_NOT_FINITE, "The gradient has a NaN or an infinite number."},
   {"the sentence for PARAMETER_TOO_LARGE", PARAMETER_TOO_LARGE, "Something is too large: a name, or all values together."},
   {"the sentence for PARAMETER_WRONG_FORM", PARAMETER_WRONG_FORM, "The parts don't belong together: other names, other sizes, or a value in two blocks."},

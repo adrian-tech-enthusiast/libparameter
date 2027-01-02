@@ -26,7 +26,7 @@ const char* parameter_status_text(enum parameter_status status) {
     case PARAMETER_OK:
       return "It worked.";
     case PARAMETER_BAD_ARGUMENT:
-      return "The call is wrong: something is missing, a limit isn't above 0, or an array belongs to the model.";
+      return "The call is wrong: something is missing, a limit isn't above 0, or an array or the place for a number belongs to the model.";
     case PARAMETER_NOT_FINITE:
       return "The gradient has a NaN or an infinite number.";
     case PARAMETER_TOO_LARGE:

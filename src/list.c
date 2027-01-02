@@ -136,6 +136,46 @@ static bool has_own_arrays(size_t place, const struct parameter_block *blocks) {
 }
 
 /** {@inheritdoc} */
+bool parameter_internal_has_number(const double *place, const struct parameter_block *blocks, size_t block_count) {
+  if (place == NULL || blocks == NULL) {
+    return false;
+  }
+  for (size_t i = 0; i < block_count; i++) {
+    const struct parameter_block *block = &blocks[i];
+    if (are_overlapping(place, 1, block->values, block->count) || are_overlapping(place, 1, block->gradient, block->count)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Add the numbers of values of all blocks.
+ *
+ * @param const struct parameter_block *blocks
+ *   The list, or NULL.
+ * @param size_t block_count
+ *   How many blocks it has.
+ * @param size_t *value_count
+ *   The sum, which begins at 0. It is whole when the answer is PARAMETER_OK.
+ *
+ * @return enum parameter_status
+ *   What parameter_count_values() says.
+ */
+static enum parameter_status add_counts(const struct parameter_block *blocks, size_t block_count, size_t *value_count) {
+  if (!parameter_internal_has_values(blocks, block_count)) {
+    return PARAMETER_BAD_ARGUMENT;
+  }
+  for (size_t i = 0; i < block_count; i++) {
+    if (blocks[i].count > LARGEST_VALUE_COUNT - *value_count) {
+      return PARAMETER_TOO_LARGE;
+    }
+    *value_count += blocks[i].count;
+  }
+  return PARAMETER_OK;
+}
+
+/** {@inheritdoc} */
 enum parameter_status parameter_check(const struct parameter_block *blocks, size_t block_count) {
   size_t value_count;
   enum parameter_status status = parameter_count_values(blocks, block_count, &value_count);
@@ -162,19 +202,12 @@ enum parameter_status parameter_count_values(const struct parameter_block *block
   if (value_count_out == NULL) {
     return PARAMETER_BAD_ARGUMENT;
   }
-  *value_count_out = 0;
-  if (!parameter_internal_has_values(blocks, block_count)) {
-    return PARAMETER_BAD_ARGUMENT;
-  }
   size_t value_count = 0;
-  for (size_t i = 0; i < block_count; i++) {
-    if (blocks[i].count > LARGEST_VALUE_COUNT - value_count) {
-      return PARAMETER_TOO_LARGE;
-    }
-    value_count += blocks[i].count;
-  }
-  *value_count_out = value_count;
-  return PARAMETER_OK;
+  enum parameter_status status = add_counts(blocks, block_count, &value_count);
+
+  // The place may be one of the counts, so nothing is written before they are read.
+  *value_count_out = (status == PARAMETER_OK) ? value_count : 0;
+  return status;
 }
 
 /**
