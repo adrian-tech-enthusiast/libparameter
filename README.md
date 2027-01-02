@@ -24,6 +24,8 @@ and give a worse model. A list can't be swapped.
   when it is longer than a limit. No square of a large number becomes infinite on the way.
 - **Nothing old after a mistake:** a refused call changes no array. A single number becomes NaN, a
   count 0 and a place `SIZE_MAX`, so no program goes on with the value from before.
+- **No count that can't be right:** a count that went below 0 is a very large number. The library
+  refuses one that no array can have before it reads the first block.
 - **Nothing hidden:** the library asks for no memory, prints nothing, and keeps nothing between two
   calls. Several threads can use it at the same time, each with a model of its own.
 

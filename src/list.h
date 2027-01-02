@@ -25,30 +25,30 @@
 #include "../include/parameter.h"
 
 /**
- * Tell whether a list has blocks, each one with its values.
+ * Tell whether a list has blocks, each one with its values, and no more than an array can have.
  *
  * @param const struct parameter_block *blocks
  *   The list, or NULL.
  * @param size_t block_count
  *   How many blocks it has.
  *
- * @return bool
- *   true when nothing is missing.
+ * @return enum parameter_status
+ *   PARAMETER_OK; PARAMETER_BAD_ARGUMENT when something is missing; or PARAMETER_TOO_LARGE.
  */
-bool parameter_internal_has_values(const struct parameter_block *blocks, size_t block_count);
+enum parameter_status parameter_internal_check_values(const struct parameter_block *blocks, size_t block_count);
 
 /**
- * Tell whether a list has blocks, each one with its gradient.
+ * Tell whether a list has blocks, each one with its gradient, and no more than an array can have.
  *
  * @param const struct parameter_block *blocks
  *   The list, or NULL.
  * @param size_t block_count
  *   How many blocks it has.
  *
- * @return bool
- *   true when nothing is missing.
+ * @return enum parameter_status
+ *   PARAMETER_OK; PARAMETER_BAD_ARGUMENT when something is missing; or PARAMETER_TOO_LARGE.
  */
-bool parameter_internal_has_gradient(const struct parameter_block *blocks, size_t block_count);
+enum parameter_status parameter_internal_check_gradient(const struct parameter_block *blocks, size_t block_count);
 
 /**
  * Tell whether a place is that of one of the model's numbers: of a value or of a gradient.
@@ -61,7 +61,7 @@ bool parameter_internal_has_gradient(const struct parameter_block *blocks, size_
  *   How many blocks it has.
  *
  * @return bool
- *   true when it is.
+ *   true when it is; false also for a list that can't be read.
  */
 bool parameter_internal_has_number(const double *place, const struct parameter_block *blocks, size_t block_count);
 

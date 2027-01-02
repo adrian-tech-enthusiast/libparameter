@@ -29,34 +29,57 @@
 #include "list.h"
 
 /**
- * The most values that fit into any memory.
+ * Tell whether the blocks of a list can be read.
+ *
+ * @param const struct parameter_block *blocks
+ *   The list, or NULL.
+ * @param size_t block_count
+ *   How many blocks it has.
+ *
+ * @return enum parameter_status
+ *   PARAMETER_OK, or why they can't be read.
  */
-#define LARGEST_VALUE_COUNT (SIZE_MAX / sizeof(double))
-
-/** {@inheritdoc} */
-bool parameter_internal_has_values(const struct parameter_block *blocks, size_t block_count) {
+static enum parameter_status check_blocks(const struct parameter_block *blocks, size_t block_count) {
   if (blocks == NULL || block_count == 0) {
-    return false;
+    return PARAMETER_BAD_ARGUMENT;
   }
-  for (size_t i = 0; i < block_count; i++) {
-    if (blocks[i].values == NULL || blocks[i].count == 0) {
-      return false;
-    }
+  return allocator_is_possible(block_count, sizeof(*blocks)) ? PARAMETER_OK : PARAMETER_TOO_LARGE;
+}
+
+/**
+ * Tell whether the numbers of a block can be read: its values, or its gradient.
+ *
+ * @param const double *numbers
+ *   The numbers, or NULL.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return enum parameter_status
+ *   PARAMETER_OK, or why they can't be read.
+ */
+static enum parameter_status check_numbers(const double *numbers, size_t count) {
+  if (numbers == NULL || count == 0) {
+    return PARAMETER_BAD_ARGUMENT;
   }
-  return true;
+  return allocator_is_possible(count, sizeof(*numbers)) ? PARAMETER_OK : PARAMETER_TOO_LARGE;
 }
 
 /** {@inheritdoc} */
-bool parameter_internal_has_gradient(const struct parameter_block *blocks, size_t block_count) {
-  if (blocks == NULL || block_count == 0) {
-    return false;
+enum parameter_status parameter_internal_check_values(const struct parameter_block *blocks, size_t block_count) {
+  enum parameter_status status = check_blocks(blocks, block_count);
+  for (size_t i = 0; status == PARAMETER_OK && i < block_count; i++) {
+    status = check_numbers(blocks[i].values, blocks[i].count);
   }
-  for (size_t i = 0; i < block_count; i++) {
-    if (blocks[i].gradient == NULL || blocks[i].count == 0) {
-      return false;
-    }
+  return status;
+}
+
+/** {@inheritdoc} */
+enum parameter_status parameter_internal_check_gradient(const struct parameter_block *blocks, size_t block_count) {
+  enum parameter_status status = check_blocks(blocks, block_count);
+  for (size_t i = 0; status == PARAMETER_OK && i < block_count; i++) {
+    status = check_numbers(blocks[i].gradient, blocks[i].count);
   }
-  return true;
+  return status;
 }
 
 /** {@inheritdoc} */
@@ -137,12 +160,15 @@ static bool has_own_arrays(size_t place, const struct parameter_block *blocks) {
 
 /** {@inheritdoc} */
 bool parameter_internal_has_number(const double *place, const struct parameter_block *blocks, size_t block_count) {
-  if (place == NULL || blocks == NULL) {
+  if (place == NULL || check_blocks(blocks, block_count) != PARAMETER_OK) {
     return false;
   }
   for (size_t i = 0; i < block_count; i++) {
     const struct parameter_block *block = &blocks[i];
-    if (are_overlapping(place, 1, block->values, block->count) || are_overlapping(place, 1, block->gradient, block->count)) {
+
+    // A block with an impossible count would reach over every place.
+    bool can_have_place = allocator_is_possible(block->count, sizeof(*place));
+    if (can_have_place && (are_overlapping(place, 1, block->values, block->count) || are_overlapping(place, 1, block->gradient, block->count))) {
       return true;
     }
   }
@@ -163,16 +189,13 @@ bool parameter_internal_has_number(const double *place, const struct parameter_b
  *   What parameter_count_values() says.
  */
 static enum parameter_status add_counts(const struct parameter_block *blocks, size_t block_count, size_t *value_count) {
-  if (!parameter_internal_has_values(blocks, block_count)) {
-    return PARAMETER_BAD_ARGUMENT;
-  }
-  for (size_t i = 0; i < block_count; i++) {
-    if (blocks[i].count > LARGEST_VALUE_COUNT - *value_count) {
-      return PARAMETER_TOO_LARGE;
-    }
+  enum parameter_status status = parameter_internal_check_values(blocks, block_count);
+  for (size_t i = 0; status == PARAMETER_OK && i < block_count; i++) {
+    // Neither number is above PTRDIFF_MAX, so their sum fits into a size_t.
     *value_count += blocks[i].count;
+    status = allocator_is_possible(*value_count, sizeof(double)) ? PARAMETER_OK : PARAMETER_TOO_LARGE;
   }
-  return PARAMETER_OK;
+  return status;
 }
 
 /** {@inheritdoc} */
@@ -224,7 +247,7 @@ enum parameter_status parameter_count_values(const struct parameter_block *block
  *   The place of the block, or SIZE_MAX when there is none.
  */
 static size_t find_block(const char *name, const struct parameter_block *blocks, size_t block_count) {
-  if (blocks == NULL || name == NULL) {
+  if (name == NULL || check_blocks(blocks, block_count) != PARAMETER_OK) {
     return SIZE_MAX;
   }
   for (size_t i = 0; i < block_count; i++) {
@@ -246,7 +269,9 @@ bool parameter_has_block(const char *name, const struct parameter_block *blocks,
 
 /** {@inheritdoc} */
 bool parameter_are_alike(const struct parameter_block *first, size_t first_count, const struct parameter_block *second, size_t second_count) {
-  bool have_values = (parameter_internal_has_values(first, first_count) && parameter_internal_has_values(second, second_count));
+  enum parameter_status first_status = parameter_internal_check_values(first, first_count);
+  enum parameter_status second_status = parameter_internal_check_values(second, second_count);
+  bool have_values = (first_status == PARAMETER_OK && second_status == PARAMETER_OK);
   if (!have_values || first_count != second_count) {
     return false;
   }
